@@ -34,6 +34,16 @@ public class MissionInMemoryRepository implements MissionRepository {
         return missionById.values().stream().map(this::copyMission).collect(Collectors.toList());
     }
 
+    @Override
+    public void delete(String id) {
+        missionById.remove(id);
+    }
+
+    @Override
+    public Mission saveMission(Mission mission) {
+        return save(mission);
+    }
+
     private Mission update(Mission mission) {
         if (!missionById.containsKey(mission.getId())) {
             throw new IllegalArgumentException(String.format("Mission with ID: %s does not exist", mission.getId()));
@@ -80,5 +90,9 @@ public class MissionInMemoryRepository implements MissionRepository {
             savedRocket.setStatus(rocket.getStatus());
             return savedRocket;
         }).collect(Collectors.toList());
+    }
+
+    public int count() {
+        return missionById.size();
     }
 }

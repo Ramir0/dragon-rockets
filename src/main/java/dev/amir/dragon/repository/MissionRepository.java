@@ -16,4 +16,8 @@ public interface MissionRepository {
     Optional<Mission> findByRocketId(String rocketId);
 
     List<Mission> findAll();
+
+    void delete(String id);
+
+    Mission saveMission(Mission mission);
 }

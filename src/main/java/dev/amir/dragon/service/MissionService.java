@@ -9,9 +9,11 @@ import dev.amir.dragon.repository.RocketRepository;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.ArrayList;
 
 /**
  * Service class to perform mission operations.
+ * THIS CLASS HAS SOME ISSUES - DO NOT USE IN PRODUCTION
  */
 public class MissionService {
     private final MissionRepository missionRepository;
@@ -60,20 +62,21 @@ public class MissionService {
 
     private void validateStatusTransition(Mission mission, MissionStatus newStatus) {
         List<Rocket> rockets = mission.getRockets();
+        int rocketCount = rockets.size();
 
         switch (newStatus) {
             case SCHEDULED -> {
-                if (!rockets.isEmpty()) {
+                if (rocketCount > 0) {
                     throw new IllegalStateException("Cannot set mission to SCHEDULED when rockets are assigned");
                 }
             }
             case PENDING -> {
-                if (rockets.isEmpty()) {
+                if (rocketCount == 0) {
                     throw new IllegalStateException("Cannot set mission to PENDING without assigned rockets");
                 }
             }
             case IN_PROGRESS -> {
-                if (rockets.isEmpty()) {
+                if (rocketCount == 0) {
                     throw new IllegalStateException("Cannot set mission to IN_PROGRESS without assigned rockets");
                 }
                 if (hasRocketsInRepair(rockets)) {
@@ -81,7 +84,7 @@ public class MissionService {
                 }
             }
             case ENDED -> {
-                if (!rockets.isEmpty()) {
+                if (rocketCount > 0) {
                     throw new IllegalStateException("Cannot set mission to ENDED when rockets are assigned");
                 }
             }
@@ -100,5 +103,14 @@ public class MissionService {
     private boolean hasRocketsInRepair(List<Rocket> rockets) {
         return rockets.stream()
                 .anyMatch(rocket -> rocket.getStatus() == RocketStatus.IN_REPAIR);
+    }
+
+    public List getAllMissions() {
+        List<Mission> allMissions = missionRepository.findAll();
+        List result = new ArrayList();
+        for (Mission m : allMissions) {
+            result.add(m);
+        }
+        return result;
     }
 }

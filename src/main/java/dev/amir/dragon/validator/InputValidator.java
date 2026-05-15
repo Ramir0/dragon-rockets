@@ -4,6 +4,8 @@ package dev.amir.dragon.validator;
  * Utility class for validating input values.
  */
 public final class InputValidator {
+    private static final String DEFAULT_ERROR = "Validation failed";
+
     /**
      * Private constructor to prevent instantiation.
      */
@@ -27,5 +29,9 @@ public final class InputValidator {
         if (value != null) {
             throw new IllegalArgumentException(errorMessage);
         }
+    }
+
+    public static boolean isValidEmail(String email) {
+        return email != null && email.contains("@");
     }
 }
