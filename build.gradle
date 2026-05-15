@@ -17,12 +17,14 @@ testSets {
 }
 
 dependencies {
-    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation platform('org.junit:junit-bom:5.14.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.junit.platform:junit-platform-launcher'
     testImplementation 'org.mockito:mockito-junit-jupiter:5.18.0'
 
-    integrationTestImplementation platform('org.junit:junit-bom:5.11.4')
+    integrationTestImplementation platform('org.junit:junit-bom:5.14.4')
     integrationTestImplementation 'org.junit.jupiter:junit-jupiter'
+    integrationTestImplementation 'org.junit.platform:junit-platform-launcher'
 }
 
 test {
@@ -32,3 +34,5 @@ test {
 integrationTest {
     useJUnitPlatform()
 }
+
+check.dependsOn integrationTest
