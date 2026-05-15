@@ -1,5 +1,6 @@
 package dev.amir.dragon.service;
 
+import dev.amir.dragon.exception.ResourceNotFoundException;
 import dev.amir.dragon.model.Rocket;
 import dev.amir.dragon.model.RocketStatus;
 import dev.amir.dragon.repository.RocketRepository;
@@ -15,8 +16,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -24,9 +25,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * Tests for Rocket Service.
- */
 @DisplayName("Rocket Service Tests")
 @ExtendWith(MockitoExtension.class)
 class RocketServiceTest {
@@ -47,15 +45,12 @@ class RocketServiceTest {
     @Test
     @DisplayName("Should create a new rocket")
     void shouldCreateANewRocket() {
-        // Given
         String rocketName = "Dragon 1";
-        Rocket expected = new Rocket();
+        Rocket expected = Rocket.builder().name(rocketName).status(RocketStatus.ON_GROUND).build();
         when(rocketRepository.save(any())).thenReturn(expected);
 
-        // When
         Rocket actual = rocketService.create(rocketName);
 
-        // Then
         assertEquals(expected, actual);
         verify(rocketRepository).save(rocketCaptor.capture());
         Rocket createdRocket = rocketCaptor.getValue();
@@ -66,44 +61,40 @@ class RocketServiceTest {
     @Test
     @DisplayName("Should change the current rocket status")
     void shouldChangeTheCurrentRocketStatus() {
-        // Given
         String rocketId = "RocketID";
         RocketStatus newStatus = RocketStatus.IN_SPACE;
         Rocket existingRocket = buildDefaultRocket(rocketId);
         when(rocketRepository.findById(anyString())).thenReturn(Optional.of(existingRocket));
-        when(rocketRepository.save(any())).thenReturn(new Rocket());
+        when(rocketRepository.save(any())).thenReturn(existingRocket.toBuilder().status(newStatus).build());
 
-        // When
-        boolean actual = rocketService.changeStatus(rocketId, newStatus);
+        Rocket result = rocketService.changeStatus(rocketId, newStatus);
 
-        // Then
-        assertTrue(actual);
+        assertNotNull(result);
+        assertEquals(newStatus, result.getStatus());
         verify(rocketRepository).findById(eq(rocketId));
         verify(rocketRepository).save(rocketCaptor.capture());
-        Rocket modifiedRocket = rocketCaptor.getValue();
-        assertEquals(newStatus, modifiedRocket.getStatus());
+        assertEquals(newStatus, rocketCaptor.getValue().getStatus());
     }
 
     @Test
-    @DisplayName("Should throw exception when rocket does not exist while changing rocket status")
+    @DisplayName("Should throw ResourceNotFoundException when rocket does not exist")
     void shouldThrowExceptionWhenRocketDoesNotExistWhileChangingRocketStatus() {
-        // Given
         String rocketId = "RocketID";
         RocketStatus newStatus = RocketStatus.IN_SPACE;
         when(rocketRepository.findById(anyString())).thenReturn(Optional.empty());
 
-        // When & Then
-        IllegalStateException exception = assertThrows(IllegalStateException.class, () -> rocketService.changeStatus(rocketId, newStatus));
+        ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class,
+                () -> rocketService.changeStatus(rocketId, newStatus));
         assertEquals("Rocket with ID: RocketID was not found", exception.getMessage());
         verify(rocketRepository).findById(eq(rocketId));
         verify(rocketRepository, never()).save(any());
     }
 
     private Rocket buildDefaultRocket(String id) {
-        Rocket rocket = new Rocket();
-        rocket.setId(id);
-        rocket.setName("Dragon 1");
-        rocket.setStatus(RocketStatus.ON_GROUND);
-        return rocket;
+        return Rocket.builder()
+                .id(id)
+                .name("Dragon 1")
+                .status(RocketStatus.ON_GROUND)
+                .build();
     }
 }

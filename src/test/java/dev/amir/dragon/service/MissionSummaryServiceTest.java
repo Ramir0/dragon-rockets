@@ -125,19 +125,19 @@ class MissionSummaryServiceTest {
     }
 
     private Mission buildMission(String name, MissionStatus status, List<Rocket> rockets) {
-        Mission mission = new Mission();
-        mission.setId(UUID.randomUUID().toString());
-        mission.setName(name);
-        mission.setStatus(status);
-        mission.addRockets(rockets);
-        return mission;
+        return Mission.builder()
+                .id(UUID.randomUUID().toString())
+                .name(name)
+                .status(status)
+                .rockets(rockets)
+                .build();
     }
 
     private Rocket buildRocket(String name, RocketStatus status) {
-        Rocket rocket = new Rocket();
-        rocket.setId(UUID.randomUUID().toString());
-        rocket.setName(name);
-        rocket.setStatus(status);
-        return rocket;
+        return Rocket.builder()
+                .id(UUID.randomUUID().toString())
+                .name(name)
+                .status(status)
+                .build();
     }
 }

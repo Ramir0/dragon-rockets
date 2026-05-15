@@ -14,9 +14,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * Tests for Rocket In Memory Repository.
- */
 @DisplayName("Rocket In Memory Repository Tests")
 class RocketInMemoryRepositoryTest {
     private RocketRepository rocketRepository;
@@ -29,15 +26,13 @@ class RocketInMemoryRepositoryTest {
     @Test
     @DisplayName("Should insert a new rocket")
     void shouldInsertANewRocket() {
-        // Given
-        Rocket newRocket = new Rocket();
-        newRocket.setName("NewRocket");
-        newRocket.setStatus(RocketStatus.ON_GROUND);
+        Rocket newRocket = Rocket.builder()
+                .name("NewRocket")
+                .status(RocketStatus.ON_GROUND)
+                .build();
 
-        // When
         Rocket savedRocket = rocketRepository.save(newRocket);
 
-        // Then
         assertNotNull(savedRocket.getId());
         assertEquals(newRocket.getName(), savedRocket.getName());
         assertEquals(newRocket.getStatus(), savedRocket.getStatus());
@@ -46,50 +41,47 @@ class RocketInMemoryRepositoryTest {
     @Test
     @DisplayName("Should update an existing rocket")
     void shouldUpdateAnExistingRocket() {
-        // Given
-        Rocket newRocket = new Rocket();
-        newRocket.setName("NewRocket");
-        newRocket.setStatus(RocketStatus.ON_GROUND);
+        Rocket newRocket = Rocket.builder()
+                .name("NewRocket")
+                .status(RocketStatus.ON_GROUND)
+                .build();
         Rocket savedRocket = rocketRepository.save(newRocket);
-        savedRocket.setStatus(RocketStatus.IN_SPACE);
 
-        // When
-        Rocket updatedRocket = rocketRepository.save(savedRocket);
+        Rocket updatedRocket = rocketRepository.save(savedRocket.toBuilder()
+                .status(RocketStatus.IN_SPACE)
+                .build());
 
-        // Then
         assertEquals(savedRocket.getId(), updatedRocket.getId());
         assertEquals(savedRocket.getName(), updatedRocket.getName());
-        assertEquals(savedRocket.getStatus(), updatedRocket.getStatus());
+        assertEquals(RocketStatus.IN_SPACE, updatedRocket.getStatus());
     }
 
     @Test
     @DisplayName("Should throw exception when rocket ID does not exist")
     void shouldThrowExceptionWhenRocketIdDoesNotExist() {
-        // Given
         String fakeRocketId = UUID.randomUUID().toString();
-        Rocket newRocket = new Rocket();
-        newRocket.setId(fakeRocketId);
-        newRocket.setName("NewRocket");
-        newRocket.setStatus(RocketStatus.ON_GROUND);
+        Rocket newRocket = Rocket.builder()
+                .id(fakeRocketId)
+                .name("NewRocket")
+                .status(RocketStatus.ON_GROUND)
+                .build();
 
-        // When & Then
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> rocketRepository.save(newRocket));
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> rocketRepository.save(newRocket));
         assertEquals(String.format("Rocket with ID: %s does not exist", fakeRocketId), exception.getMessage());
     }
 
     @Test
     @DisplayName("Should find a rocket by ID")
     void shouldFindARocketById() {
-        // Given
-        Rocket newRocket = new Rocket();
-        newRocket.setName("NewRocket");
-        newRocket.setStatus(RocketStatus.ON_GROUND);
+        Rocket newRocket = Rocket.builder()
+                .name("NewRocket")
+                .status(RocketStatus.ON_GROUND)
+                .build();
         Rocket savedRocket = rocketRepository.save(newRocket);
 
-        // When
         Optional<Rocket> foundRocket = rocketRepository.findById(savedRocket.getId());
 
-        // Then
         assertTrue(foundRocket.isPresent());
         assertEquals(savedRocket.getId(), foundRocket.get().getId());
     }
@@ -97,16 +89,14 @@ class RocketInMemoryRepositoryTest {
     @Test
     @DisplayName("Should return empty when rocket ID does not exist")
     void shouldReturnEmptyWhenRocketIdDoesNotExist() {
-        // Given
-        Rocket newRocket = new Rocket();
-        newRocket.setName("NewRocket");
-        newRocket.setStatus(RocketStatus.ON_GROUND);
+        Rocket newRocket = Rocket.builder()
+                .name("NewRocket")
+                .status(RocketStatus.ON_GROUND)
+                .build();
         rocketRepository.save(newRocket);
 
-        // When
         Optional<Rocket> foundRocket = rocketRepository.findById(UUID.randomUUID().toString());
 
-        // Then
         assertTrue(foundRocket.isEmpty());
     }
 }

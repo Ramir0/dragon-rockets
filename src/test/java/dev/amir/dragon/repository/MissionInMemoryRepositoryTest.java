@@ -28,15 +28,13 @@ class MissionInMemoryRepositoryTest {
     @Test
     @DisplayName("Should insert a new mission")
     void shouldInsertANewMission() {
-        // Given
-        Mission newMission = new Mission();
-        newMission.setName("NewMission");
-        newMission.setStatus(MissionStatus.SCHEDULED);
+        Mission newMission = Mission.builder()
+                .name("NewMission")
+                .status(MissionStatus.SCHEDULED)
+                .build();
 
-        // When
         Mission savedMission = missionRepository.save(newMission);
 
-        // Then
         assertNotNull(savedMission.getId());
         assertEquals(newMission.getName(), savedMission.getName());
         assertEquals(newMission.getStatus(), savedMission.getStatus());
@@ -46,51 +44,48 @@ class MissionInMemoryRepositoryTest {
     @Test
     @DisplayName("Should update an existing mission")
     void shouldUpdateAnExistingMission() {
-        // Given
-        Mission newMission = new Mission();
-        newMission.setName("NewMission");
-        newMission.setStatus(MissionStatus.SCHEDULED);
+        Mission newMission = Mission.builder()
+                .name("NewMission")
+                .status(MissionStatus.SCHEDULED)
+                .build();
         Mission savedMission = missionRepository.save(newMission);
-        savedMission.setStatus(MissionStatus.ENDED);
 
-        // When
-        Mission updatedMission = missionRepository.save(savedMission);
+        Mission updatedMission = missionRepository.save(savedMission.toBuilder()
+                .status(MissionStatus.ENDED)
+                .build());
 
-        // Then
         assertEquals(savedMission.getId(), updatedMission.getId());
         assertEquals(savedMission.getName(), updatedMission.getName());
-        assertEquals(savedMission.getStatus(), updatedMission.getStatus());
+        assertEquals(MissionStatus.ENDED, updatedMission.getStatus());
         assertTrue(updatedMission.getRockets().isEmpty());
     }
 
     @Test
     @DisplayName("Should throw exception when mission ID does not exist")
     void shouldThrowExceptionWhenMissionIdDoesNotExist() {
-        // Given
         String fakeMissionId = UUID.randomUUID().toString();
-        Mission newMission = new Mission();
-        newMission.setId(fakeMissionId);
-        newMission.setName("NewMission");
-        newMission.setStatus(MissionStatus.SCHEDULED);
+        Mission newMission = Mission.builder()
+                .id(fakeMissionId)
+                .name("NewMission")
+                .status(MissionStatus.SCHEDULED)
+                .build();
 
-        // When & Then
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> missionRepository.save(newMission));
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> missionRepository.save(newMission));
         assertEquals(String.format("Mission with ID: %s does not exist", fakeMissionId), exception.getMessage());
     }
 
     @Test
     @DisplayName("Should find a mission by ID")
     void shouldFindAMissionById() {
-        // Given
-        Mission newMission = new Mission();
-        newMission.setName("NewMission");
-        newMission.setStatus(MissionStatus.SCHEDULED);
+        Mission newMission = Mission.builder()
+                .name("NewMission")
+                .status(MissionStatus.SCHEDULED)
+                .build();
         Mission savedMission = missionRepository.save(newMission);
 
-        // When
         Optional<Mission> foundMission = missionRepository.findById(savedMission.getId());
 
-        // Then
         assertTrue(foundMission.isPresent());
         assertEquals(savedMission.getId(), foundMission.get().getId());
     }
@@ -98,37 +93,34 @@ class MissionInMemoryRepositoryTest {
     @Test
     @DisplayName("Should return empty when mission ID does not exist")
     void shouldReturnEmptyWhenMissionIdDoesNotExist() {
-        // Given
-        Mission newMission = new Mission();
-        newMission.setName("NewMission");
-        newMission.setStatus(MissionStatus.SCHEDULED);
+        Mission newMission = Mission.builder()
+                .name("NewMission")
+                .status(MissionStatus.SCHEDULED)
+                .build();
         missionRepository.save(newMission);
 
-        // When
         Optional<Mission> foundMission = missionRepository.findById(UUID.randomUUID().toString());
 
-        // Then
         assertTrue(foundMission.isEmpty());
     }
 
     @Test
     @DisplayName("Should find a mission by rocket ID")
     void shouldFindAMissionByRocketId() {
-        // Given
-        Rocket rocket = new Rocket();
-        rocket.setId(UUID.randomUUID().toString());
-        rocket.setName("NewRocket");
-        rocket.setStatus(RocketStatus.ON_GROUND);
-        Mission newMission = new Mission();
-        newMission.setName("NewMission");
-        newMission.setStatus(MissionStatus.SCHEDULED);
-        newMission.addRockets(List.of(rocket));
+        Rocket rocket = Rocket.builder()
+                .id(UUID.randomUUID().toString())
+                .name("NewRocket")
+                .status(RocketStatus.ON_GROUND)
+                .build();
+        Mission newMission = Mission.builder()
+                .name("NewMission")
+                .status(MissionStatus.SCHEDULED)
+                .addRocket(rocket)
+                .build();
         Mission savedMission = missionRepository.save(newMission);
 
-        // When
         Optional<Mission> foundMission = missionRepository.findByRocketId(rocket.getId());
 
-        // Then
         assertTrue(foundMission.isPresent());
         assertEquals(savedMission.getId(), foundMission.get().getId());
     }
@@ -136,46 +128,41 @@ class MissionInMemoryRepositoryTest {
     @Test
     @DisplayName("Should return empty when rocket ID does not exist")
     void shouldReturnEmptyWhenRocketIdDoesNotExist() {
-        // Given
-        Mission newMission = new Mission();
-        newMission.setName("NewMission");
-        newMission.setStatus(MissionStatus.SCHEDULED);
+        Mission newMission = Mission.builder()
+                .name("NewMission")
+                .status(MissionStatus.SCHEDULED)
+                .build();
         missionRepository.save(newMission);
 
-        // When
         Optional<Mission> foundMission = missionRepository.findByRocketId(UUID.randomUUID().toString());
 
-        // Then
         assertTrue(foundMission.isEmpty());
     }
 
     @Test
     @DisplayName("Should return empty list when there is no saved mission")
     void shouldReturnEmptyListWhenThereIsNoSavedMission() {
-        // When
         List<Mission> allMissions = missionRepository.findAll();
 
-        // Then
         assertTrue(allMissions.isEmpty());
     }
 
     @Test
     @DisplayName("Should find all saved mission")
     void shouldFindAllSavedMission() {
-        // Given
-        Mission mission1 = new Mission();
-        mission1.setName("NewMission1");
-        mission1.setStatus(MissionStatus.SCHEDULED);
+        Mission mission1 = Mission.builder()
+                .name("NewMission1")
+                .status(MissionStatus.SCHEDULED)
+                .build();
         missionRepository.save(mission1);
-        Mission mission2 = new Mission();
-        mission2.setName("NewMission2");
-        mission2.setStatus(MissionStatus.ENDED);
+        Mission mission2 = Mission.builder()
+                .name("NewMission2")
+                .status(MissionStatus.ENDED)
+                .build();
         missionRepository.save(mission2);
 
-        // When
         List<Mission> allMissions = missionRepository.findAll();
 
-        // Then
         assertEquals(2, allMissions.size());
         assertTrue(allMissions.stream().map(Mission::getName)
                 .anyMatch(missionName -> missionName.equals(mission1.getName())));

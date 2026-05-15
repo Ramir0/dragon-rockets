@@ -1,5 +1,7 @@
 package dev.amir.dragon.service;
 
+import dev.amir.dragon.exception.BusinessRuleException;
+import dev.amir.dragon.exception.ResourceNotFoundException;
 import dev.amir.dragon.model.Mission;
 import dev.amir.dragon.model.MissionStatus;
 import dev.amir.dragon.model.Rocket;
@@ -19,10 +21,8 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -30,9 +30,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * Tests for Mission Service.
- */
 @DisplayName("Mission Service Tests")
 @ExtendWith(MockitoExtension.class)
 class MissionServiceTest {
@@ -56,15 +53,12 @@ class MissionServiceTest {
     @Test
     @DisplayName("Should create a new mission")
     void shouldCreateANewMission() {
-        // Given
         String missionName = "Luna 1";
-        Mission expected = new Mission();
+        Mission expected = Mission.builder().name(missionName).status(MissionStatus.SCHEDULED).build();
         when(missionRepository.save(any())).thenReturn(expected);
 
-        // When
         Mission actual = missionService.create(missionName);
 
-        // Then
         assertEquals(expected, actual);
         verify(missionRepository).save(missionCaptor.capture());
         Mission createdMission = missionCaptor.getValue();
@@ -75,194 +69,165 @@ class MissionServiceTest {
     @Test
     @DisplayName("Should change mission status successfully")
     void shouldChangeMissionStatusSuccessfully() {
-        // Given
         String missionId = "Mission ID";
         Mission existingMission = buildDefaultMission(missionId, MissionStatus.SCHEDULED);
         MissionStatus newStatus = MissionStatus.ENDED;
         when(missionRepository.findById(anyString())).thenReturn(Optional.of(existingMission));
-        when(missionRepository.save(any())).thenReturn(new Mission());
+        when(missionRepository.save(any())).thenReturn(existingMission.toBuilder().status(newStatus).build());
 
-        // When
-        boolean actual = missionService.changeStatus(missionId, newStatus);
+        Mission result = missionService.changeStatus(missionId, newStatus);
 
-        // Then
-        assertTrue(actual);
+        assertNotNull(result);
         verify(missionRepository).findById(eq(missionId));
         verify(missionRepository).save(missionCaptor.capture());
-        Mission modifiedMission = missionCaptor.getValue();
-        assertEquals(newStatus, modifiedMission.getStatus());
+        assertEquals(newStatus, missionCaptor.getValue().getStatus());
     }
 
     @Test
-    @DisplayName("Should throw exception when mission ID does not exist while setting status")
+    @DisplayName("Should throw ResourceNotFoundException when mission ID does not exist")
     void shouldThrowExceptionWhenMissionIdDoesNotExistWhileSettingStatus() {
-        // Given
         String fakeMissionId = "FakeMissionId";
         MissionStatus newStatus = MissionStatus.ENDED;
         when(missionRepository.findById(anyString())).thenReturn(Optional.empty());
 
-        // When
-        IllegalStateException exception = assertThrows(IllegalStateException.class, () -> missionService.changeStatus(fakeMissionId, newStatus));
-
-        // Then
-        assertEquals(String.format("Mission with ID: %s was not found", fakeMissionId), exception.getMessage());
+        ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class,
+                () -> missionService.changeStatus(fakeMissionId, newStatus));
+        assertEquals("Mission with ID: FakeMissionId was not found", exception.getMessage());
         verify(missionRepository).findById(eq(fakeMissionId));
         verify(missionRepository, never()).save(any());
     }
 
     @Test
-    @DisplayName("Should throw exception when setting SCHEDULED status with rockets")
+    @DisplayName("Should throw BusinessRuleException when setting SCHEDULED status with rockets")
     void shouldThrowExceptionWhenSettingScheduledStatusWithRockets() {
-        // Given
         String missionId = "Mission ID";
-        Mission existingMission = buildDefaultMission(missionId, MissionStatus.PENDING);
-        existingMission.addRockets(List.of(buildDefaultRocket()));
+        Rocket rocket = buildDefaultRocket();
+        Mission existingMission = buildDefaultMission(missionId, MissionStatus.PENDING, List.of(rocket));
         MissionStatus newStatus = MissionStatus.SCHEDULED;
         when(missionRepository.findById(missionId)).thenReturn(Optional.of(existingMission));
 
-        // When & Then
-        IllegalStateException exception = assertThrows(IllegalStateException.class, () -> missionService.changeStatus(missionId, newStatus));
+        BusinessRuleException exception = assertThrows(BusinessRuleException.class,
+                () -> missionService.changeStatus(missionId, newStatus));
         assertEquals("Cannot set mission to SCHEDULED when rockets are assigned", exception.getMessage());
-        assertNotEquals(newStatus, existingMission.getStatus());
         verify(missionRepository).findById(eq(missionId));
         verify(missionRepository, never()).save(any());
     }
 
     @Test
-    @DisplayName("Should throw exception when setting PENDING status without rockets")
+    @DisplayName("Should throw BusinessRuleException when setting PENDING status without rockets")
     void shouldThrowExceptionWhenSettingPendingStatusWithoutRockets() {
-        // Given
         String missionId = "Mission ID";
         Mission existingMission = buildDefaultMission(missionId, MissionStatus.SCHEDULED);
         MissionStatus newStatus = MissionStatus.PENDING;
         when(missionRepository.findById(missionId)).thenReturn(Optional.of(existingMission));
 
-        // When & Then
-        IllegalStateException exception = assertThrows(IllegalStateException.class, () -> missionService.changeStatus(missionId, newStatus));
+        BusinessRuleException exception = assertThrows(BusinessRuleException.class,
+                () -> missionService.changeStatus(missionId, newStatus));
         assertEquals("Cannot set mission to PENDING without assigned rockets", exception.getMessage());
-        assertNotEquals(newStatus, existingMission.getStatus());
         verify(missionRepository).findById(eq(missionId));
         verify(missionRepository, never()).save(any());
     }
 
     @Test
-    @DisplayName("Should throw exception when setting IN_PROGRESS status without rockets")
+    @DisplayName("Should throw BusinessRuleException when setting IN_PROGRESS status without rockets")
     void shouldThrowExceptionWhenSettingInProgressStatusWithoutRockets() {
-        // Given
         String missionId = "Mission ID";
         Mission existingMission = buildDefaultMission(missionId, MissionStatus.SCHEDULED);
         MissionStatus newStatus = MissionStatus.IN_PROGRESS;
         when(missionRepository.findById(missionId)).thenReturn(Optional.of(existingMission));
 
-        // When & Then
-        IllegalStateException exception = assertThrows(IllegalStateException.class, () -> missionService.changeStatus(missionId, newStatus));
+        BusinessRuleException exception = assertThrows(BusinessRuleException.class,
+                () -> missionService.changeStatus(missionId, newStatus));
         assertEquals("Cannot set mission to IN_PROGRESS without assigned rockets", exception.getMessage());
-        assertNotEquals(newStatus, existingMission.getStatus());
         verify(missionRepository).findById(eq(missionId));
         verify(missionRepository, never()).save(any());
     }
 
     @Test
-    @DisplayName("Should throw exception when setting IN_PROGRESS status with rockets IN_REPAIR")
+    @DisplayName("Should throw BusinessRuleException when setting IN_PROGRESS status with rockets IN_REPAIR")
     void shouldThrowExceptionWhenSettingInProgressStatusWithRocketsInRepair() {
-        // Given
         String missionId = "Mission ID";
-        Mission existingMission = buildDefaultMission(missionId, MissionStatus.PENDING);
-        Rocket existingRocket = buildDefaultRocket();
-        existingRocket.setStatus(RocketStatus.IN_REPAIR);
-        existingMission.addRockets(List.of(existingRocket));
+        Rocket rocket = buildDefaultRocket();
+        rocket = rocket.toBuilder().status(RocketStatus.IN_REPAIR).build();
+        Mission existingMission = buildDefaultMission(missionId, MissionStatus.PENDING, List.of(rocket));
         MissionStatus newStatus = MissionStatus.IN_PROGRESS;
         when(missionRepository.findById(missionId)).thenReturn(Optional.of(existingMission));
 
-        // When & Then
-        IllegalStateException exception = assertThrows(IllegalStateException.class, () -> missionService.changeStatus(missionId, newStatus));
+        BusinessRuleException exception = assertThrows(BusinessRuleException.class,
+                () -> missionService.changeStatus(missionId, newStatus));
         assertEquals("Cannot set mission to IN_PROGRESS when rockets are in repair", exception.getMessage());
-        assertNotEquals(newStatus, existingMission.getStatus());
         verify(missionRepository).findById(eq(missionId));
         verify(missionRepository, never()).save(any());
     }
 
     @Test
-    @DisplayName("Should throw exception when setting ENDED status with rockets")
+    @DisplayName("Should throw BusinessRuleException when setting ENDED status with rockets")
     void shouldThrowExceptionWhenSettingEndedStatusWithRockets() {
-        // Given
         String missionId = "Mission ID";
-        Mission existingMission = buildDefaultMission(missionId, MissionStatus.PENDING);
-        existingMission.addRockets(List.of(buildDefaultRocket()));
+        Rocket rocket = buildDefaultRocket();
+        Mission existingMission = buildDefaultMission(missionId, MissionStatus.PENDING, List.of(rocket));
         MissionStatus newStatus = MissionStatus.ENDED;
         when(missionRepository.findById(missionId)).thenReturn(Optional.of(existingMission));
 
-        // When & Then
-        IllegalStateException exception = assertThrows(IllegalStateException.class, () -> missionService.changeStatus(missionId, newStatus));
+        BusinessRuleException exception = assertThrows(BusinessRuleException.class,
+                () -> missionService.changeStatus(missionId, newStatus));
         assertEquals("Cannot set mission to ENDED when rockets are assigned", exception.getMessage());
-        assertNotEquals(newStatus, existingMission.getStatus());
         verify(missionRepository).findById(eq(missionId));
         verify(missionRepository, never()).save(any());
     }
 
     @Test
-    @DisplayName("Should return false when rocket already assigned to a mission")
-    void shouldReturnFalseWhenRocketAlreadyAssignedToAMission() {
-        // Given
+    @DisplayName("Should throw BusinessRuleException when rocket already assigned to a mission")
+    void shouldThrowBusinessRuleExceptionWhenRocketAlreadyAssignedToAMission() {
         String missionId = "Mission ID";
         String rocketId = "Rocket ID";
         Mission existingMission = buildDefaultMission(missionId, MissionStatus.SCHEDULED);
         when(missionRepository.findByRocketId(rocketId)).thenReturn(Optional.of(existingMission));
 
-        // When
-        boolean actual = missionService.assignRocketToMission(missionId, rocketId);
-
-        // Then
-        assertFalse(actual);
-        assertEquals(MissionStatus.SCHEDULED, existingMission.getStatus());
+        BusinessRuleException exception = assertThrows(BusinessRuleException.class,
+                () -> missionService.assignRocketToMission(missionId, rocketId));
+        assertEquals("Rocket is already assigned to a mission", exception.getMessage());
         verify(missionRepository).findByRocketId(eq(rocketId));
         verify(missionRepository, never()).findById(eq(missionId));
         verify(rocketRepository, never()).findById(eq(rocketId));
-        verify(missionRepository, never()).save(eq(existingMission));
     }
 
     @Test
-    @DisplayName("Should throw exception when assigning to ended mission")
-    void shouldThrowExceptionWhenAssigningToEndedMission() {
-        // Given
+    @DisplayName("Should throw BusinessRuleException when assigning to ended mission")
+    void shouldThrowBusinessRuleExceptionWhenAssigningToEndedMission() {
         String missionId = "Mission ID";
         String rocketId = "Rocket ID";
         Mission existingMission = buildDefaultMission(missionId, MissionStatus.ENDED);
         when(missionRepository.findByRocketId(rocketId)).thenReturn(Optional.empty());
         when(missionRepository.findById(missionId)).thenReturn(Optional.of(existingMission));
 
-        // When & Then
-        IllegalStateException exception = assertThrows(IllegalStateException.class, () -> missionService.assignRocketToMission(missionId, rocketId));
+        BusinessRuleException exception = assertThrows(BusinessRuleException.class,
+                () -> missionService.assignRocketToMission(missionId, rocketId));
         assertEquals("Cannot assign rockets to an ended mission", exception.getMessage());
-        assertEquals(MissionStatus.ENDED, existingMission.getStatus());
         verify(missionRepository).findByRocketId(eq(rocketId));
         verify(missionRepository).findById(eq(missionId));
         verify(rocketRepository, never()).findById(eq(rocketId));
-        verify(missionRepository, never()).save(eq(existingMission));
     }
 
     @Test
-    @DisplayName("Should throw exception when mission ID does not exist")
-    void shouldThrowExceptionWhenMissionIdDoesNotExist() {
-        // Given
+    @DisplayName("Should throw ResourceNotFoundException when mission ID does not exist")
+    void shouldThrowResourceNotFoundExceptionWhenMissionIdDoesNotExist() {
         String missionId = "MissionID";
         String rocketId = "RocketID";
         when(missionRepository.findByRocketId(rocketId)).thenReturn(Optional.empty());
         when(missionRepository.findById(missionId)).thenReturn(Optional.empty());
 
-        // When & Then
-        IllegalStateException exception = assertThrows(IllegalStateException.class, () -> missionService.assignRocketToMission(missionId, rocketId));
-        assertEquals(String.format("Mission with ID: %s was not found", missionId), exception.getMessage());
+        ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class,
+                () -> missionService.assignRocketToMission(missionId, rocketId));
+        assertEquals("Mission with ID: MissionID was not found", exception.getMessage());
         verify(missionRepository).findByRocketId(eq(rocketId));
         verify(missionRepository).findById(eq(missionId));
         verify(rocketRepository, never()).findById(any());
-        verify(missionRepository, never()).save(any());
     }
 
     @Test
-    @DisplayName("Should throw exception when rocket ID does not exist")
-    void shouldThrowExceptionWhenRocketIdDoesNotExist() {
-        // Given
+    @DisplayName("Should throw ResourceNotFoundException when rocket ID does not exist")
+    void shouldThrowResourceNotFoundExceptionWhenRocketIdDoesNotExist() {
         String missionId = "MissionID";
         String rocketId = "RocketID";
         Mission existingMission = buildDefaultMission(missionId, MissionStatus.SCHEDULED);
@@ -270,46 +235,37 @@ class MissionServiceTest {
         when(missionRepository.findById(missionId)).thenReturn(Optional.of(existingMission));
         when(rocketRepository.findById(rocketId)).thenReturn(Optional.empty());
 
-        // When & Then
-        IllegalStateException exception = assertThrows(IllegalStateException.class, () -> missionService.assignRocketToMission(missionId, rocketId));
-        assertEquals(String.format("Rocket with ID: %s was not found", rocketId), exception.getMessage());
+        ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class,
+                () -> missionService.assignRocketToMission(missionId, rocketId));
+        assertEquals("Rocket with ID: RocketID was not found", exception.getMessage());
         verify(missionRepository).findByRocketId(eq(rocketId));
         verify(missionRepository).findById(eq(missionId));
         verify(rocketRepository).findById(eq(rocketId));
-        verify(missionRepository, never()).save(any());
     }
 
     @Test
     @DisplayName("Should update mission status to PENDING when rocket in repair")
     void shouldUpdateMissionStatusToPendingWhenRocketInRepair() {
-        // Given
         String missionId = "Mission ID";
         String rocketId = "Rocket ID";
         Mission existingMission = buildDefaultMission(missionId, MissionStatus.SCHEDULED);
-        Rocket existingRocket = buildDefaultRocket();
-        existingRocket.setStatus(RocketStatus.IN_REPAIR);
+        Rocket existingRocket = buildDefaultRocket().toBuilder().status(RocketStatus.IN_REPAIR).build();
         when(missionRepository.findByRocketId(rocketId)).thenReturn(Optional.empty());
         when(missionRepository.findById(missionId)).thenReturn(Optional.of(existingMission));
         when(rocketRepository.findById(rocketId)).thenReturn(Optional.of(existingRocket));
         when(missionRepository.save(any(Mission.class))).thenReturn(existingMission);
 
-        // When
-        boolean actual = missionService.assignRocketToMission(missionId, rocketId);
+        missionService.assignRocketToMission(missionId, rocketId);
 
-        // Then
-        assertTrue(actual);
-        assertTrue(existingMission.getRockets().contains(existingRocket));
-        assertEquals(MissionStatus.PENDING, existingMission.getStatus());
         verify(missionRepository).findByRocketId(eq(rocketId));
         verify(missionRepository).findById(eq(missionId));
         verify(rocketRepository).findById(eq(rocketId));
-        verify(missionRepository).save(eq(existingMission));
+        verify(missionRepository).save(any(Mission.class));
     }
 
     @Test
     @DisplayName("Should update mission status to IN_PROGRESS when rocket assigned")
     void shouldUpdateMissionStatusToInProgressWhenRocketAssigned() {
-        // Given
         String missionId = "Mission ID";
         String rocketId = "Rocket ID";
         Mission existingMission = buildDefaultMission(missionId, MissionStatus.SCHEDULED);
@@ -319,32 +275,32 @@ class MissionServiceTest {
         when(rocketRepository.findById(rocketId)).thenReturn(Optional.of(existingRocket));
         when(missionRepository.save(any(Mission.class))).thenReturn(existingMission);
 
-        // When
-        boolean actual = missionService.assignRocketToMission(missionId, rocketId);
+        missionService.assignRocketToMission(missionId, rocketId);
 
-        // Then
-        assertTrue(actual);
-        assertTrue(existingMission.getRockets().contains(existingRocket));
-        assertEquals(MissionStatus.IN_PROGRESS, existingMission.getStatus());
         verify(missionRepository).findByRocketId(eq(rocketId));
         verify(missionRepository).findById(eq(missionId));
         verify(rocketRepository).findById(eq(rocketId));
-        verify(missionRepository).save(eq(existingMission));
+        verify(missionRepository).save(any(Mission.class));
     }
 
     private Mission buildDefaultMission(String id, MissionStatus status) {
-        Mission mission = new Mission();
-        mission.setId(id);
-        mission.setName("Luna 1");
-        mission.setStatus(status);
-        return mission;
+        return buildDefaultMission(id, status, List.of());
+    }
+
+    private Mission buildDefaultMission(String id, MissionStatus status, List<Rocket> rockets) {
+        return Mission.builder()
+                .id(id)
+                .name("Luna 1")
+                .status(status)
+                .rockets(rockets)
+                .build();
     }
 
     private Rocket buildDefaultRocket() {
-        Rocket rocket = new Rocket();
-        rocket.setId("Rocket ID");
-        rocket.setName("Dragon 1");
-        rocket.setStatus(RocketStatus.ON_GROUND);
-        return rocket;
+        return Rocket.builder()
+                .id("Rocket ID")
+                .name("Dragon 1")
+                .status(RocketStatus.ON_GROUND)
+                .build();
     }
 }

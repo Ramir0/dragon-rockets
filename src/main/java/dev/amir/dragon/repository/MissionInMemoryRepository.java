@@ -16,69 +16,60 @@ public class MissionInMemoryRepository implements MissionRepository {
 
     @Override
     public Mission save(Mission mission) {
-        return mission.getId() == null ? insert(mission) : update(mission);
+        if (mission.getId() == null) {
+            return insert(mission);
+        }
+        if (!missionById.containsKey(mission.getId())) {
+            throw new IllegalArgumentException(String.format("Mission with ID: %s does not exist", mission.getId()));
+        }
+        return update(mission);
     }
 
     @Override
     public Optional<Mission> findById(String id) {
-        return findBy(missionById.get(id));
+        Mission mission = missionById.get(id);
+        return mission != null ? Optional.of(Mission.copyOf(mission)) : Optional.empty();
     }
 
     @Override
     public Optional<Mission> findByRocketId(String rocketId) {
-        return findBy(missionByRocketId.get(rocketId));
+        Mission mission = missionByRocketId.get(rocketId);
+        return mission != null ? Optional.of(Mission.copyOf(mission)) : Optional.empty();
     }
 
     @Override
     public List<Mission> findAll() {
-        return missionById.values().stream().map(this::copyMission).collect(Collectors.toList());
-    }
-
-    private Mission update(Mission mission) {
-        if (!missionById.containsKey(mission.getId())) {
-            throw new IllegalArgumentException(String.format("Mission with ID: %s does not exist", mission.getId()));
-        }
-        return save(mission.getId(), mission);
+        return missionById.values().stream()
+                .map(Mission::copyOf)
+                .collect(Collectors.toList());
     }
 
     private Mission insert(Mission mission) {
-        return save(UUID.randomUUID().toString(), mission);
-    }
-
-    private Mission save(String id, Mission mission) {
-        Mission savedMission = new Mission();
-        savedMission.setId(id);
-        savedMission.setName(mission.getName());
-        savedMission.setStatus(mission.getStatus());
-        savedMission.addRockets(copyRockets(mission.getRockets()));
-        missionById.put(savedMission.getId(), savedMission);
-        savedMission.getRockets().forEach(rocket -> missionByRocketId.put(rocket.getId(), savedMission));
+        String id = UUID.randomUUID().toString();
+        Mission savedMission = createSavedMission(id, mission);
+        missionById.put(id, savedMission);
+        updateRocketIndex(savedMission);
         return savedMission;
     }
 
-    private Optional<Mission> findBy(Mission inMemoryMission) {
-        if (inMemoryMission == null) {
-            return Optional.empty();
-        }
-        return Optional.of(copyMission(inMemoryMission));
+    private Mission update(Mission mission) {
+        Mission savedMission = createSavedMission(mission.getId(), mission);
+        missionById.put(savedMission.getId(), savedMission);
+        updateRocketIndex(savedMission);
+        return savedMission;
     }
 
-    private Mission copyMission(Mission mission) {
-        Mission copyOfMission = new Mission();
-        copyOfMission.setId(mission.getId());
-        copyOfMission.setName(mission.getName());
-        copyOfMission.setStatus(mission.getStatus());
-        copyOfMission.addRockets(copyRockets(mission.getRockets()));
-        return copyOfMission;
+    private Mission createSavedMission(String id, Mission mission) {
+        return Mission.builder()
+                .id(id)
+                .name(mission.getName())
+                .status(mission.getStatus())
+                .rockets(mission.getRockets())
+                .build();
     }
 
-    private List<Rocket> copyRockets(List<Rocket> rockets) {
-        return rockets.stream().map(rocket -> {
-            Rocket savedRocket = new Rocket();
-            savedRocket.setId(rocket.getId());
-            savedRocket.setName(rocket.getName());
-            savedRocket.setStatus(rocket.getStatus());
-            return savedRocket;
-        }).collect(Collectors.toList());
+    private void updateRocketIndex(Mission mission) {
+        missionByRocketId.clear();
+        mission.getRockets().forEach(rocket -> missionByRocketId.put(rocket.getId(), mission));
     }
 }
