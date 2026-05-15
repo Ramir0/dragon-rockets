@@ -1,57 +1,112 @@
 package dev.amir.dragon.model;
 
-import dev.amir.dragon.validator.InputValidator;
-
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 
-/**
- * Represents a space mission.
- */
-public class Mission {
+public final class Mission {
+    private final String id;
+    private final String name;
+    private final MissionStatus status;
     private final List<Rocket> rockets;
 
-    private String id;
-    private String name;
-    private MissionStatus status;
-
-    public Mission() {
-        this.rockets = new ArrayList<>();
+    private Mission(String id, String name, MissionStatus status, List<Rocket> rockets) {
+        this.id = id;
+        this.name = name;
+        this.status = status;
+        this.rockets = rockets != null ? List.copyOf(rockets) : List.of();
     }
 
     public String getId() {
         return id;
     }
 
-    public void setId(String id) {
-        InputValidator.requireNull(this.id, "Mission ID is already assigned");
-        this.id = InputValidator.requireNonBlank(id, "Invalid Mission ID");
-    }
-
     public String getName() {
         return name;
-    }
-
-    public void setName(String name) {
-        this.name = InputValidator.requireNonBlank(name, "Invalid Mission Name");
     }
 
     public MissionStatus getStatus() {
         return status;
     }
 
-    public void setStatus(MissionStatus status) {
-        InputValidator.requireNonNull(status, "Mission Status can't be null");
-        this.status = status;
-    }
-
     public List<Rocket> getRockets() {
-        return List.copyOf(rockets);
+        return rockets;
     }
 
-    public void addRockets(Collection<Rocket> rockets) {
-        InputValidator.requireNonNull(rockets, "Rockets collection can't be null");
-        this.rockets.addAll(rockets);
+    public Builder toBuilder() {
+        return new Builder(id, name, status, rockets);
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Mission mission = (Mission) o;
+        return Objects.equals(id, mission.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
+    }
+
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    public static Mission copyOf(Mission mission) {
+        Objects.requireNonNull(mission, "Mission cannot be null");
+        return new Builder(mission.id, mission.name, mission.status, mission.rockets).build();
+    }
+
+    public static class Builder {
+        private String id;
+        private String name;
+        private MissionStatus status;
+        private List<Rocket> rockets = new ArrayList<>();
+
+        public Builder() {
+        }
+
+        private Builder(String id, String name, MissionStatus status, List<Rocket> rockets) {
+            this.id = id;
+            this.name = name;
+            this.status = status;
+            this.rockets = rockets != null ? new ArrayList<>(rockets) : new ArrayList<>();
+        }
+
+        public Builder id(String id) {
+            this.id = id;
+            return this;
+        }
+
+        public Builder name(String name) {
+            this.name = name;
+            return this;
+        }
+
+        public Builder status(MissionStatus status) {
+            this.status = status;
+            return this;
+        }
+
+        public Builder rockets(List<Rocket> rockets) {
+            this.rockets.clear();
+            if (rockets != null) {
+                this.rockets.addAll(rockets);
+            }
+            return this;
+        }
+
+        public Builder addRocket(Rocket rocket) {
+            if (rocket != null) {
+                this.rockets.add(rocket);
+            }
+            return this;
+        }
+
+        public Mission build() {
+            return new Mission(id, name, status, rockets);
+        }
     }
 }

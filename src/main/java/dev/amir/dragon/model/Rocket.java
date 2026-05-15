@@ -1,38 +1,87 @@
 package dev.amir.dragon.model;
 
-import dev.amir.dragon.validator.InputValidator;
+import java.util.Objects;
 
-/**
- * Represents a rocket.
- */
-public class Rocket {
-    private RocketStatus status;
-    private String name;
-    private String id;
+public final class Rocket {
+    private final String id;
+    private final String name;
+    private final RocketStatus status;
+
+    private Rocket(String id, String name, RocketStatus status) {
+        this.id = id;
+        this.name = name;
+        this.status = status;
+    }
 
     public String getId() {
         return id;
-    }
-
-    public void setId(String id) {
-        InputValidator.requireNull(this.id, "Rocket ID is already assigned");
-        this.id = InputValidator.requireNonBlank(id, "Invalid Rocket ID");
     }
 
     public String getName() {
         return name;
     }
 
-    public void setName(String name) {
-        this.name = InputValidator.requireNonBlank(name, "Invalid Rocket Name");
-    }
-
     public RocketStatus getStatus() {
         return status;
     }
 
-    public void setStatus(RocketStatus status) {
-        InputValidator.requireNonNull(status, "Rocket Status can't be null");
-        this.status = status;
+    public Builder toBuilder() {
+        return new Builder(id, name, status);
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Rocket rocket = (Rocket) o;
+        return Objects.equals(id, rocket.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
+    }
+
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    public static Rocket copyOf(Rocket rocket) {
+        Objects.requireNonNull(rocket, "Rocket cannot be null");
+        return new Builder(rocket.id, rocket.name, rocket.status).build();
+    }
+
+    public static class Builder {
+        private String id;
+        private String name;
+        private RocketStatus status;
+
+        public Builder() {
+        }
+
+        private Builder(String id, String name, RocketStatus status) {
+            this.id = id;
+            this.name = name;
+            this.status = status;
+        }
+
+        public Builder id(String id) {
+            this.id = id;
+            return this;
+        }
+
+        public Builder name(String name) {
+            this.name = name;
+            return this;
+        }
+
+        public Builder status(RocketStatus status) {
+            this.status = status;
+            return this;
+        }
+
+        public Rocket build() {
+            return new Rocket(id, name, status);
+        }
     }
 }

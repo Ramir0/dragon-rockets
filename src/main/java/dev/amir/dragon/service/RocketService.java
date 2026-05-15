@@ -1,12 +1,10 @@
 package dev.amir.dragon.service;
 
+import dev.amir.dragon.exception.ResourceNotFoundException;
 import dev.amir.dragon.model.Rocket;
 import dev.amir.dragon.model.RocketStatus;
 import dev.amir.dragon.repository.RocketRepository;
 
-/**
- * Service class to perform rocket operations.
- */
 public class RocketService {
     private final RocketRepository rocketRepository;
 
@@ -15,17 +13,16 @@ public class RocketService {
     }
 
     public Rocket create(String name) {
-        Rocket newRocket = new Rocket();
-        newRocket.setName(name);
-        newRocket.setStatus(RocketStatus.ON_GROUND);
+        Rocket newRocket = Rocket.builder()
+                .name(name)
+                .status(RocketStatus.ON_GROUND)
+                .build();
         return rocketRepository.save(newRocket);
     }
 
-    public boolean changeStatus(String rocketId, RocketStatus newStatus) {
+    public Rocket changeStatus(String rocketId, RocketStatus newStatus) {
         Rocket existingRocket = rocketRepository.findById(rocketId)
-                .orElseThrow(() -> new IllegalStateException(String.format("Rocket with ID: %s was not found", rocketId)));
-        existingRocket.setStatus(newStatus);
-        Rocket modifiedRocket = rocketRepository.save(existingRocket);
-        return modifiedRocket != null;
+                .orElseThrow(() -> new ResourceNotFoundException("Rocket", rocketId));
+        return rocketRepository.save(existingRocket.toBuilder().status(newStatus).build());
     }
 }

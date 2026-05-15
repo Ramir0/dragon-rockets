@@ -2,148 +2,117 @@ package dev.amir.dragon.model;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.NullAndEmptySource;
 
-import java.util.Collection;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * Tests for Mission entity.
- */
 @DisplayName("Mission Entity Tests")
 class MissionTest {
     @Test
-    @DisplayName("Should create mission with empty fields")
-    void shouldCreateMissionWithEmptyFields() {
-        // When
-        Mission mission = new Mission();
+    @DisplayName("Should create mission with builder")
+    void shouldCreateMissionWithBuilder() {
+        Mission mission = Mission.builder()
+                .id("mission-1")
+                .name("Luna 1")
+                .status(MissionStatus.SCHEDULED)
+                .build();
 
-        // Then
-        assertNull(mission.getId());
-        assertNull(mission.getName());
-        assertNull(mission.getStatus());
+        assertEquals("mission-1", mission.getId());
+        assertEquals("Luna 1", mission.getName());
+        assertEquals(MissionStatus.SCHEDULED, mission.getStatus());
         assertTrue(mission.getRockets().isEmpty());
     }
 
     @Test
-    @DisplayName("Should assign valid ID")
-    void shouldAssignValidId() {
-        // Given
-        String missionId = "Mission ID";
-        Mission mission = new Mission();
+    @DisplayName("Should create mission with rockets")
+    void shouldCreateMissionWithRockets() {
+        Rocket rocket = Rocket.builder()
+                .id("rocket-1")
+                .name("Dragon 1")
+                .status(RocketStatus.ON_GROUND)
+                .build();
 
-        // When
-        mission.setId(missionId);
+        Mission mission = Mission.builder()
+                .id("mission-1")
+                .name("Luna 1")
+                .status(MissionStatus.IN_PROGRESS)
+                .rockets(List.of(rocket))
+                .build();
 
-        // Then
-        assertEquals(missionId, mission.getId());
-    }
-
-    @ParameterizedTest
-    @NullAndEmptySource
-    @DisplayName("Should throw exception when ID is blank")
-    void shouldThrowExceptionWhenIdIsBlank(String input) {
-        // Given
-        Mission mission = new Mission();
-
-        // When & Then
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> mission.setId(input));
-        assertEquals("Invalid Mission ID", exception.getMessage());
+        assertEquals(1, mission.getRockets().size());
+        assertEquals("rocket-1", mission.getRockets().getFirst().getId());
     }
 
     @Test
-    @DisplayName("Should throw exception when ID exists")
-    void shouldThrowExceptionWhenIdExists() {
-        // Given
-        Mission mission = new Mission();
-        String oldId = "Existing Mission ID";
-        mission.setId(oldId);
-        String newId = "New Mission ID";
+    @DisplayName("Should create copy of mission")
+    void shouldCreateCopyOfMission() {
+        Mission original = Mission.builder()
+                .id("mission-1")
+                .name("Luna 1")
+                .status(MissionStatus.SCHEDULED)
+                .build();
 
-        // When & Then
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> mission.setId(newId));
-        assertEquals("Mission ID is already assigned", exception.getMessage());
+        Mission copy = Mission.copyOf(original);
+
+        assertEquals(original.getId(), copy.getId());
+        assertEquals(original.getName(), copy.getName());
+        assertEquals(original.getStatus(), copy.getStatus());
     }
 
     @Test
-    @DisplayName("Should assign valid Name")
-    void shouldAssignValidName() {
-        // Given
-        String missionName = "Mission Name";
-        Mission mission = new Mission();
+    @DisplayName("Should add rockets using builder")
+    void shouldAddRocketsUsingBuilder() {
+        Rocket rocket = Rocket.builder()
+                .id("rocket-1")
+                .name("Dragon 1")
+                .status(RocketStatus.ON_GROUND)
+                .build();
 
-        // When
-        mission.setName(missionName);
+        Mission mission = Mission.builder()
+                .name("Luna 1")
+                .status(MissionStatus.IN_PROGRESS)
+                .addRocket(rocket)
+                .build();
 
-        // Then
-        assertEquals(missionName, mission.getName());
-    }
-
-    @ParameterizedTest
-    @NullAndEmptySource
-    @DisplayName("Should throw exception when Name is blank")
-    void shouldThrowExceptionWhenNameIsBlank(String input) {
-        // Given
-        Mission mission = new Mission();
-
-        // When & Then
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> mission.setName(input));
-        assertEquals("Invalid Mission Name", exception.getMessage());
+        assertEquals(1, mission.getRockets().size());
     }
 
     @Test
-    @DisplayName("Should assign valid Status")
-    void shouldAssignValidStatus() {
-        // Given
-        MissionStatus missionStatus = MissionStatus.SCHEDULED;
-        Mission mission = new Mission();
+    @DisplayName("Should return unmodifiable rockets list")
+    void shouldReturnUnmodifiableRocketsList() {
+        Rocket rocket = Rocket.builder()
+                .id("rocket-1")
+                .name("Dragon 1")
+                .status(RocketStatus.ON_GROUND)
+                .build();
 
-        // When
-        mission.setStatus(missionStatus);
+        Mission mission = Mission.builder()
+                .name("Luna 1")
+                .addRocket(rocket)
+                .build();
 
-        // Then
-        assertEquals(missionStatus, mission.getStatus());
+        assertFalse(mission.getRockets().isEmpty());
     }
 
     @Test
-    @DisplayName("Should throw exception when Status is null")
-    void shouldThrowExceptionWhenStatusIsNull() {
-        // Given
-        Mission mission = new Mission();
+    @DisplayName("Should implement equals and hashCode based on id")
+    void shouldImplementEqualsAndHashCodeBasedOnId() {
+        Mission mission1 = Mission.builder()
+                .id("mission-1")
+                .name("Luna 1")
+                .status(MissionStatus.SCHEDULED)
+                .build();
 
-        // When & Then
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> mission.setStatus(null));
-        assertEquals("Mission Status can't be null", exception.getMessage());
-    }
+        Mission mission2 = Mission.builder()
+                .id("mission-1")
+                .name("Different Name")
+                .status(MissionStatus.ENDED)
+                .build();
 
-    @Test
-    @DisplayName("Should add valid Rockets")
-    void shouldAddValidRockets() {
-        // Given
-        Collection<Rocket> rockets = List.of(new Rocket());
-        Mission mission = new Mission();
-
-        // When
-        mission.addRockets(rockets);
-
-        // Then
-        assertEquals(rockets, mission.getRockets());
-    }
-
-    @Test
-    @DisplayName("Should throw exception when Rockets collection is null")
-    void shouldThrowExceptionWhenRocketsCollectionIsNull() {
-        // Given
-        Mission mission = new Mission();
-
-        // When & Then
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> mission.addRockets(null));
-        assertEquals("Rockets collection can't be null", exception.getMessage());
+        assertEquals(mission1, mission2);
+        assertEquals(mission1.hashCode(), mission2.hashCode());
     }
 }

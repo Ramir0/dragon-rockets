@@ -41,53 +41,41 @@ public class DragonRocketsIntegrationTest {
     @Test
     @DisplayName("Should demonstrate complete system workflow with example scenario")
     void shouldDemonstrateCompleteSystemWorkflowWithExampleScenario() {
-        // Mission: Mars
-        missionService.create("Mars");
+        Mission missionMars = missionService.create("Mars");
 
-        // Mission: Luna1
         Mission missionLuna1 = missionService.create("Luna1");
         Rocket rocketDragon1 = rocketService.create("Dragon 1");
-        rocketDragon1.setStatus(RocketStatus.IN_SPACE);
-        rocketService.changeStatus(rocketDragon1.getId(), rocketDragon1.getStatus());
+        rocketService.changeStatus(rocketDragon1.getId(), RocketStatus.IN_SPACE);
         missionService.assignRocketToMission(missionLuna1.getId(), rocketDragon1.getId());
+
         Rocket rocketDragon2 = rocketService.create("Dragon 2");
-        rocketDragon2.setStatus(RocketStatus.IN_REPAIR);
-        rocketService.changeStatus(rocketDragon2.getId(), rocketDragon2.getStatus());
+        rocketService.changeStatus(rocketDragon2.getId(), RocketStatus.IN_REPAIR);
         missionService.assignRocketToMission(missionLuna1.getId(), rocketDragon2.getId());
 
-        // Mission: Double Landing
         Mission missionDoubleLanding = missionService.create("Double Landing");
-        missionDoubleLanding.setStatus(MissionStatus.ENDED);
-        missionService.changeStatus(missionDoubleLanding.getId(), missionDoubleLanding.getStatus());
+        missionService.changeStatus(missionDoubleLanding.getId(), MissionStatus.ENDED);
 
-        // Mission: Transit
         Mission missionTransit = missionService.create("Transit");
         Rocket rocketRedDragon = rocketService.create("Red Dragon");
         missionService.assignRocketToMission(missionTransit.getId(), rocketRedDragon.getId());
+
         Rocket rocketDragonXl = rocketService.create("Dragon XL");
-        rocketDragonXl.setStatus(RocketStatus.IN_SPACE);
-        rocketService.changeStatus(rocketDragonXl.getId(), rocketDragonXl.getStatus());
+        rocketService.changeStatus(rocketDragonXl.getId(), RocketStatus.IN_SPACE);
         missionService.assignRocketToMission(missionTransit.getId(), rocketDragonXl.getId());
+
         Rocket rocketFalconHeavy = rocketService.create("Falcon Heavy");
-        rocketFalconHeavy.setStatus(RocketStatus.IN_SPACE);
-        rocketService.changeStatus(rocketFalconHeavy.getId(), rocketFalconHeavy.getStatus());
+        rocketService.changeStatus(rocketFalconHeavy.getId(), RocketStatus.IN_SPACE);
         missionService.assignRocketToMission(missionTransit.getId(), rocketFalconHeavy.getId());
 
-        // Mission: Luna2
-        missionService.create("Luna2");
+        Mission missionLuna2 = missionService.create("Luna2");
 
-        // Mission: Vertical Landing
         Mission missionVerticalLanding = missionService.create("Vertical Landing");
-        missionVerticalLanding.setStatus(MissionStatus.ENDED);
-        missionService.changeStatus(missionVerticalLanding.getId(), missionVerticalLanding.getStatus());
+        missionService.changeStatus(missionVerticalLanding.getId(), MissionStatus.ENDED);
 
-        // No Mission Rockets
         rocketService.create("Dragon 3");
 
-        // Generate Mission Summary
         List<MissionSummary> summary = missionSummaryService.generateMissionSummary();
 
-        // Extract Summary objects to validate
         MissionSummary summaryTransit = summary.getFirst();
         int totalRocketsInTransit = summaryTransit.rockets().size();
         RocketSummary summaryRedDragon = summaryTransit.rockets().getFirst();

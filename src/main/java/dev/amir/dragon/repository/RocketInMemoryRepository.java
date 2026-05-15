@@ -12,38 +12,34 @@ public class RocketInMemoryRepository implements RocketRepository {
 
     @Override
     public Rocket save(Rocket rocket) {
-        return rocket.getId() == null ? insert(rocket) : update(rocket);
+        if (rocket.getId() == null) {
+            return insert(rocket);
+        }
+        if (!rocketById.containsKey(rocket.getId())) {
+            throw new IllegalArgumentException(String.format("Rocket with ID: %s does not exist", rocket.getId()));
+        }
+        return update(rocket);
     }
 
     @Override
     public Optional<Rocket> findById(String id) {
-        Rocket inMemoryRocket = rocketById.get(id);
-        if (inMemoryRocket == null) {
-            return Optional.empty();
-        }
-        Rocket copyOfRocket = new Rocket();
-        copyOfRocket.setId(inMemoryRocket.getId());
-        copyOfRocket.setName(inMemoryRocket.getName());
-        copyOfRocket.setStatus(inMemoryRocket.getStatus());
-        return Optional.of(copyOfRocket);
-    }
-
-    private Rocket update(Rocket rocket) {
-        if (!rocketById.containsKey(rocket.getId())) {
-            throw new IllegalArgumentException(String.format("Rocket with ID: %s does not exist", rocket.getId()));
-        }
-        return save(rocket.getId(), rocket);
+        Rocket rocket = rocketById.get(id);
+        return rocket != null ? Optional.of(Rocket.copyOf(rocket)) : Optional.empty();
     }
 
     private Rocket insert(Rocket rocket) {
-        return save(UUID.randomUUID().toString(), rocket);
+        String id = UUID.randomUUID().toString();
+        Rocket savedRocket = Rocket.builder()
+                .id(id)
+                .name(rocket.getName())
+                .status(rocket.getStatus())
+                .build();
+        rocketById.put(id, savedRocket);
+        return savedRocket;
     }
 
-    private Rocket save(String id, Rocket rocket) {
-        Rocket savedRocket = new Rocket();
-        savedRocket.setId(id);
-        savedRocket.setName(rocket.getName());
-        savedRocket.setStatus(rocket.getStatus());
+    private Rocket update(Rocket rocket) {
+        Rocket savedRocket = Rocket.copyOf(rocket);
         rocketById.put(savedRocket.getId(), savedRocket);
         return savedRocket;
     }
